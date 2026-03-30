@@ -1,20 +1,49 @@
-export default function Home() {
+import { createClient } from '@/utils/supabase/server'
+import { redirect } from 'next/navigation'
+
+export default async function Home() {
+  const supabase = await createClient()
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) {
+    redirect('/login')
+  }
+
+  // Check approval status
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('is_approved, full_name')
+    .eq('id', user.id)
+    .single()
+
+  if (!profile || !profile.is_approved) {
+    redirect('/pending')
+  }
+
   return (
     <div className="dashboard-container">
-      <header style={{ marginBottom: '2rem' }}>
-        <h2>바른한의원 진료 현황 (2026년 2월 기준)</h2>
-        <p className="muted">시스템에 기록된 실제 데이터를 바탕으로 한 통계입니다.</p>
+      <header style={{ marginBottom: '2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <div>
+          <h2>{profile.full_name} 원장님, 환영합니다!</h2>
+          <p className="muted">2026년 3월 30일 (월) - 오늘의 진료 현황입니다.</p>
+        </div>
+        <form action="/auth/signout" method="post">
+          <button className="card" style={{ padding: '0.5rem 1rem', fontSize: '0.8rem', cursor: 'pointer' }}>로그아웃</button>
+        </form>
       </header>
 
       {/* Stats Overview */}
       <div className="stats-grid">
         <div className="card grad-primary" style={{ color: 'white' }}>
-          <span className="stat-label" style={{ color: 'rgba(255,255,255,0.7)' }}>2월 총 내원객</span>
+          <span className="stat-label" style={{ color: 'rgba(255,255,255,0.7)' }}>이달의 총 내원객</span>
           <span className="stat-val">535명</span>
           <p className="muted" style={{ color: 'rgba(255,255,255,0.5)' }}>신규 환자 33명 포함</p>
         </div>
         <div className="card">
-          <span className="stat-label">2월 총 진료비</span>
+          <span className="stat-label">이달의 총 진료비</span>
           <span className="stat-val" style={{ color: 'var(--primary)' }}>₩66,907,990</span>
           <p className="muted">전월 대비 긍정적 흐름 유지 중</p>
         </div>
